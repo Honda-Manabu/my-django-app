@@ -12,12 +12,10 @@ services:
 
   web:
     build: .
-    #extra_hosts:
-    #  - "email-smtp.ap-northeast-1.amazonaws.com:15.197.202.162"
     env_file:
       - .env
     command: >
-      sh -c "python manage.py collectstatic --noinput && python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000 --insecure"
+      python manage.py runserver 0.0.0.0:8000 --insecure
     ports:
       - "8001:8000"
     volumes:
@@ -26,8 +24,7 @@ services:
     depends_on:
       - db
     environment:
-      - DATABASE_HOST=db  # settings.py の os.environ.get を指定
-    #  - DATABASE_URL=postgres://your_user_name:your_password@db:5432/your_db_name
-
+      - DATABASE_HOST=db
+  
 volumes:
   postgres_data:

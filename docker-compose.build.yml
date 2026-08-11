@@ -1,3 +1,6 @@
+# ###### 厳守　一時対応 ######
+# git switch one-time-docker-build    <== main　の後に使用する
+
 services:
   web:
     build:
