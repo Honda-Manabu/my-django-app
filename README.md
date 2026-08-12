@@ -1919,6 +1919,21 @@ Gemini suggested using Gmail's SMTP, but a warning regarding outdated security s
 ##### **References: Note (27)**  Reworking the task
 From step [7]-E-1 onwards, I have rewritten the implementation—which was originally based on Gemini's Amazon SES proposal—to use the API-based method proposed by ChatGPT.
 
+What I originally intended to do is exactly as described in the title of the next step, [7]-E-5. Nearly three months have passed since I started this task—the final step before preparing to obtain my certificate of completion.
+##### **References: Note (28)**  Adjusting the Dockerfile and docker-compose configurations.
+```
+deploy-docs.yml
+   ...
+   services:
+   web:
+    build:
+      context: /opt/bitnami/projects/my-django-app
+      network: host
+
+Dockerfile
+   ...
+   RUN --network=host pip install --no-cache-dir -r requirements.txt
+```
 #### **[7]-E-5 Email sending/receiving test on the staging server**
 
 A system mechanism (notification setting) to automatically detect errors where emails fail to reach my address (i.e., bounce)
