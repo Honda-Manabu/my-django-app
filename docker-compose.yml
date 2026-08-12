@@ -11,7 +11,10 @@ services:
       - POSTGRES_PASSWORD=HM31764713DB
 
   web:
-    build: .
+    build:
+      context: /opt/bitnami/projects/my-django-app
+      network: host
+
     env_file:
       - .env
     command: >
