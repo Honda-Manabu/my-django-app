@@ -12,7 +12,7 @@ sudo chown -R bitnami:bitnami .
 
 echo "===== STEP 2 : Build and start containers ====="
 
-docker compose build --network=host
+docker compose build 
 
 echo "===== STEP 3 : Wait for web container ====="
 
