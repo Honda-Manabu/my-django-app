@@ -695,8 +695,8 @@ Dockerfile
    # 1. ベースとなる画像（Python 3.12）
    FROM python:3.12-slim
    # 2. 環境変数の設定（Pythonがログを即座に出力するようにする）
-   ENV PYTHONDONTWRITEBYTECODE 1
-   ENV PYTHONUNBUFFERED 1
+   ENV PYTHONDONTWRITEBYTECODE=1
+   ENV PYTHONUNBUFFERED=1
    # 3. コンテナ内の作業ディレクトリを作成・設定
    WORKDIR /app
    # 4. 依存関係のインストールに必要なシステムパッケージを導入（PostgreSQL用）
@@ -1477,508 +1477,52 @@ Environment variables
 Reference
  https://github.com/Honda-Manabu/my-django-app/settings/environments/13851764540/edit  
 ```
-### **[7]-E Automation of Deployment and Presentation of the Final Development and Operational Environment for Local, Staging, and Production**
-#### **[7]-E-1 Creating deploy-docs.yml**
-The first time I automated the deployment for 'README.md', it was very simple.
-(Created by Gemini)
+### **[8]-E Creating a final project submission and receiving a certificate of completion.**
+I have now created and launched "MySite," and successfully set up the local, staging, and production environments for its maintenance and operation. However, two challenges still remain.
+
+    ・Although a contact page exists on the site, it does not function when someone tries to use it.
+    ・The web page on the server stops displaying correctly for various reasons whenever automatic deployment runs.
+I began taking the CS50P course concurrently and have reached the final project stage there as well; consequently, I have decided to address these two issues within the scope of that course. In closing, I pledge to continue developing this project and outline the fundamental principles for helping generative AI understand the deliverables and the development/operational framework I have established.
+### **[8]-E-1 MyWebSite Development/Operation Environment Structure and Key Modification Principles**
+**Principle 1** 
 ```
-deploy-docs.yml
-   name: Deploy Documentation
-
-on:
-  push:
-    branches:
-      - main
-      - staging
-    paths:
-      - 'README.md'
-      - 'note.md'
-
-jobs:
-  deploy:
-    environment: ${{ github.ref_name == 'main' && 'Production' || 'Staging' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Deploy to Server via SSH
-        uses: appleboy/ssh-action@master
-        with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.SSH_PORT || 22 }}
-          script: |
-            cd ${{ secrets.REMOTE_PATH }}
-            git pull origin ${{ github.ref_name }}
+   Strict adherence to the roles of the three environments
+    (Local/Staging/Production) tailored to AWS (Bitnami/Apache) 
+    and Docker (Django).
 ```
-##### **References: Note (24)** Deployment processes
-Deployment involves re-executing a series of processes in addition to GitHub Pull.
-
-The deployment process will be configured to start from a local environment, via StagingSSH connection, or GitHub Actions, allowing users to choose between deploying only the first half (Staging), only the second half (Production), or both, depending on the situation.
-
-The following is the code I finally arrived at.
+**Principle 2**
 ```
-deploy-docs.yml
-   name: Deploy Documentation
-
-   on:
-      push:
-         branches:
-         - main
-      
+    Isolation of environment-specific differences and code
+    standardization using `.env` files.
+      ・Hosts and domains: Dynamically loaded into configuration files
+       (e.g., `settings.py`) via environment variables.
+      ・Fixed Docker container names: Standardize the mechanism 
+       for inter-container communication.
+      ・Security and behavior settings: Control encryption keys
+       (`DJANGO_SECRET_KEY`), debug mode (`DJANGO_DEBUG`), and email
+        output destinations (`EMAIL_MODE`) via the `.env` file.
 ```
-##### **References: Note (25)** GitHub Actions bug
-#### **[7]-E-2 Solution for broken display in production only (styles not loaded, images not displayed)**
-Besides cookies, speed improvements are achieved everywhere through process optimization (following past practices) (Docker, Django, Apache), and simply modifying the code or configuration is often ineffective. Furthermore, even if it works locally, the display may break in the server environment, requiring modifications to settings (such as .env, *-vhost.conf and Complete reset and restart) to handle the differences between local and online environments.
-
-Here are the steps to finally begin fixing the style issues.However, regarding HTML/CSS, I would love to use media queries to adjust settings based on screen size and convert fixed values ​​(px) to relative units (vh/rem/%), but given the circumstances so far, it doesn't seem like (the free Gemini) is good at that. So, I'll leave the level of completion for the future and prioritize submitting the final project.
-#### **[7]-E-3 Email receiving settings for production deployment**
-I may submit my final project assignment, but since the production environment is live, I should ensure that I am able to receive contact.
-
-Gemini's presentation
-
-The procedure involves first verifying the script Json's operation by logging actions without actually sending emails, and then applying for email authentication within the server environment.
-Implement the logic to process requests from the Fetch API and actually send emails.Next, I will test email sending in the staging environment using Python's PowerShell. I am documenting this here as it may be useful for others working in different environments; the following details represent the final API-based implementation.
-
-ChatGPT's presentation                         
+**Principle 3**
 ```
-views.py
-   import json
-   import logging
-   import requests
-   from django.http import HttpResponse
-   from django.shortcuts import render
-   from django.http import JsonResponse
-   from my_django_project.common.mail.ses import send_mail
-   from django.conf import settings
-   from django.views.decorators.csrf import csrf_exempt
-
-   ...
-   logger = logging.getLogger(__name__)
-
-   def contact_send(request):
-      if request.method == 'POST':
-         try:
-            data = json.loads(request.body)
-            
-            name = data.get('name')
-            email = data.get('email')
-            subject = data.get('subject', 'No Subject')
-            message = data.get('message')
-
-            if not name or not email or not message:
-                return JsonResponse({'status': 'error', 'message': 'Missing required fields.'}, status=400)
-
-            email_body = f"名前: {name}\nメールアドレス: {email}\n\n件名: {subject}\n\n【本文】: {message}"
-            
-            result = send_mail(
-                subject=f"[お問い合わせ] {subject}",
-                body=email_body,
-                recipient=settings.CONTACT_RECIPIENT_EMAIL,
-            )
-            #debuggyou
-            #print(result)
-            if not result["success"]:
-                raise Exception(result["error"])
-            return JsonResponse({'status': 'success'})
-         except Exception as e:
-            logger.error(f"Contact form error: {str(e)}")
-            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
-      return JsonResponse({'status': 'error', 'message':'Invalid method'}, status=405)
-
-   @csrf_exempt
-   def ses_bounce_webhook(request):
-      if request.method == 'POST':
-         try:
-            notification = json.loads(request.body)
-            
-            # 1. AWS SNS の購読確認（初回設定時に必要）
-            if notification.get('Type') == 'SubscriptionConfirmation':
-                subscribe_url = notification.get('SubscribeURL')
-                requests.get(subscribe_url)
-                logger.info("SNS Subscription Confirmed")
-                return HttpResponse('OK')
-
-            # 2. 実際の通知処理（Notification）
-            if notification.get('Type') == 'Notification':
-                message = json.loads(notification.get('Message'))
-                
-                # SESの通知タイプが Bounce かチェック
-                if message.get('notificationType') == 'Bounce':
-                    bounce = message.get('bounce')
-                    bounce_recipients = bounce.get('bouncedRecipients', [])
-                    
-                    for recipient in bounce_recipients:
-                        bounced_email = recipient.get('emailAddress')
-                        logger.error(f"【警告】メールがバウンスしました。宛先不明: {bounced_email}")
-                        # ここでDBのフラグを更新したり、システム管理者に通知を飛ばす処理を記述
-                        #先頭に　import requests
-                return HttpResponse('OK')
-                
-         except Exception as e:
-            logger.error(f"SNS Webhook Error: {str(e)}")
-            return HttpResponse('Internal Error', status=500)
-
-      return HttpResponse('Method Not Allowed', status=405)
+   Iterative cycle of Local modification/debugging 
+   and initial deployment (Staging testing), combined with strict
+   adherence to established procedures for final deployment 
+   (Production operation). 
+   Additionally, the automated deployment process must include 
+   the necessary build and restart commands to enable 
+   immediate testing upon completion.
 ```
+**Principle 4** 
+``` 
+   Restrict direct changes in the staging environment to prevent 
+   GitHub conflicts. In the event that shared code is modified, 
+   execute the designated set of git commands.
 ```
-ms_contact.html
-   ...
-   <!-- Input Form -->
-   <form id="contact-form" method="post">
-      {% csrf_token %}
-      <input type="text" name="name" id="field-name">
-      <input type="email" name="email" id="field-email">
-      <input type="text" name="subject" id="field-subject">
-      <textarea name="message" id="field-message" rows="5"></textarea>
-      <button type="submit" id="btn-send" class="send-btn"></button>
-   </form>
+### **[8]-E-2 Generative AI is difficult to master (though this may be limited to the current free versions)**
+As anyone who has used it knows, conversing with AI differs significantly from conversing with humans. While humans can mishear things, they do not typically hear words correctly yet misunderstand their meaning; in extreme cases, AI might interpret something in the exact opposite way intended. There are too many errors in inference; if you instruct it to stop guessing, verify each point to identify the root cause, and only then propose a solution, it tends to start verifying from the most distant point. You then have to add instructions to assume that certain points—A, B, and C—have already been confirmed. No matter what, the chat becomes lengthy, which can cause important points to be overlooked. Furthermore, simply stating the aforementioned key principles once is not enough. Even if you successfully break the problem-solving process down into steps, the AI ​​may still go down a rabbit hole based on flawed reasoning and get stuck in a loop; you must repeatedly remind it of the original objective and steer it back on track to reach a solution.
+### **[8]-E-3 Create the specified deliverables**
 
-   <script>
-      const contactData = {
-         'ja': {
-            'intro': `コミュニティのページに書いたことを行動に移し、コミュニティの活動を世界的なものにするための方法を検討します。
-   オードリー・タンが提唱し、安野貴博がチーム未来を立ち上げた手法に詳しい方（AIエンジニア）を求めます。
-   趣旨に賛同し連絡をいただき会員になっていただいた方々で話し合い、形を築いていくためにこの場所を提供します。`,
-            'heading': "会話しましょう。 クリックして情報を入力してください。",
-            'subheading': "本田 学 宛",
-            'placeholders': {
-                'name': "お名前 *",
-                'email': "メールアドレス *",
-                'subject': "件名",
-                'message': "メッセージ"
-            },
-            'sendBtn': "送信",
-            'successMsg': "メールが送信されました。返事をお待ちください。",
-            'labels': { 'name': '名前', 'email': 'メール', 'subject': '件名', 'message': '本文' },
-            'achTitle': "事績",
-            'achContent': ""
-            
-         },
-         'en': {
-            'intro': `We will put into action what we've written on the community page and explore ways to make the community's activities global.
-   We are seeking someone (AI engineer) familiar with the methodology advocated by Audrey Tang and used by Takahiro Yasuno to establish Team Mirai.
-   This space is provided for discussion and shaping among those who agree with the purpose, contact us, and become members.`,
-            'heading': "Let's Talk. Please click to enter your information.",
-            'subheading': "To Honda Manabu",
-            'placeholders': {
-                'name': "Your Name *",
-                'email': "Email Address *",
-                'subject': "Subject",
-                'message': "Message"
-            },
-            'sendBtn': "SEND",
-            'successMsg': "The email has been sent. Please wait for a reply.",
-            'labels': { 'name': 'Name', 'email': 'Email', 'subject': 'Subject', 'message': 'Message' },
-            'achTitle': "Achievements",
-            'achContent': ""
-         }
-      };
+### **[8]-E-4  Concluding remarks**
+The left-hand menu on the cs50.harvard.edu page contains a vast amount of documentation—explaining the underlying mechanisms and more—beyond just the assignments themselves. This is typical of systems supporting freeware. When I started this endeavor, I hadn't anticipated relying so heavily on GitHub repositories. Yet, there are still many unknowns—such as whether my submission would be deleted immediately if I stopped updating it. Automatic translation has largely mitigated the language barrier (though some challenges remain). The real issue is the sheer volume of material, which is impossible to fully digest, even in a lifetime. Ultimately, the approach has shifted to: "It's okay not to understand everything; I can just ask generative AI when the need arises." This situation is forcing me to reconsider what I want to do—including the idea I initially had ten years ago of working as a web designer after retirement.
 
-      let currentLang = 'en';
-
-      function switchLanguage(lang) {
-         const data = contactData[lang];
-         if (!data) return;
-
-         document.getElementById('contact-text-p').innerText = data.intro;
-         document.getElementById('contact-heading').innerText = data.heading;
-         document.getElementById('contact-subheading').innerText = data.subheading;
-         document.getElementById('achievements-title').innerText = data.achTitle;
-         document.getElementById('achievements-content').innerText = data.achContent;
-
-         const nameField = document.getElementById('field-name');
-         const emailField = document.getElementById('field-email');
-         const subjectField = document.getElementById('field-subject');
-         const messageField = document.getElementById('field-message');
-         const sendBtn = document.getElementById('btn-send');
-
-         nameField.placeholder = data.placeholders.name;
-         emailField.placeholder = data.placeholders.email;
-         subjectField.placeholder = data.placeholders.subject;
-         messageField.placeholder = data.placeholders.message;
-         sendBtn.innerText = data.sendBtn;
-      }
-
-      document.addEventListener("DOMContentLoaded", function() {
-         const savedLang = localStorage.getItem('selectedLang') || 'en';
-         switchLanguage(savedLang);
-      // フォーム送信処理
-         const contactForm = document.getElementById('contact-form');
-         if (contactForm) {
-            contactForm.addEventListener('submit', function(event) {
-               event.preventDefault();
-        
-               const lang = localStorage.getItem('selectedLang') || 'en';
-               const dataLabels = contactData[lang].labels;
-               const responseArea = document.getElementById('form-response-area');
-
-               const payload = {
-                  name: document.getElementById('field-name').value,
-                  email: document.getElementById('field-email').value,
-                  subject: document.getElementById('field-subject').value,
-                  message: document.getElementById('field-message').value
-               };
-
-               fetch('{% url "contact_send" %}', {
-                  method: 'POST',
-                  headers: {
-                     'Content-Type': 'application/json',
-                     'X-CSRFToken': '{{ csrf_token }}'
-                  },
-                  body: JSON.stringify(payload)
-               })
-               .then(response => {
-                  if (!response.ok) {
-                     throw new Error('Server responded with ' + response.status);
-                  }
-                  return response.json();
-               })
-               .then(data => {
-                  if (data.status === 'success') {
-                        const submittedDataHtml = `
-                           <strong>${dataLabels.name}:</strong> ${payload.name}<br>
-                           <strong>${dataLabels.email}:</strong> ${payload.email}<br>
-                           <strong>${dataLabels.subject}:</strong> ${payload.subject}<br>
-                           <strong>${dataLabels.message}:</strong> ${payload.message}
-                        `;
-                        document.getElementById('submitted-data').innerHTML = submittedDataHtml;
-                        document.getElementById('response-status-msg').innerText = contactData[lang].successMsg;
-                        responseArea.style.display = 'block';
-                        contactForm.reset();
-                  } else {
-                     alert('Error sending email: ' + (data.message || 'Unknown error'));
-                  }
-               })
-               .catch(error => {
-                  console.error('Error:', error);
-                  const msg = (localStorage.getItem('selectedLang') || 'en') === 'ja' 
-                     ? 'システムエラーが発生しました。時間をおいて再度お試しいただくか、SNS等からご連絡ください。' 
-                     : 'A server error occurred. Please try again later or contact via SNS.';
-                  alert(msg);
-               });
-            });
-         } else {
-            console.error("エラー: 'contact-form' を持つ要素がHTML内に見つかりません。");
-         }
-      });
-   </script>
-```
-Other fixes (Only the additions are described here.)
-```
-requirements.txt
-   ...
-   boto3
-   requests
-
-.env
-   AWS_ACCESS_KEY_ID=...
-   AWS_SECRET_ACCESS_KEY=...
-   AWS_SES_REGION=ap-northeast-1
-   AWS_SES_FROM=xxxxx@example.com
-
-urls.py
-   from django.contrib import admin
-   from django.urls import path, include
-   from django.conf import settings
-   from django.views.static import serve
-   from homepage.views import contact_view, contact_send
-
-   urlpatterns = [
-      path('admin/', admin.site.urls),
-      path('', include('homepage.urls')),
-      path('myapp/', include('myapp.urls')),
-      path('contact/', contact_view, name='contact'),
-      path('contact/send/', contact_send, name='contact_send'),
-   ]
-
-   if not settings.DEBUG and settings.IS_LOCAL:
-      urlpatterns += [
-         path('static/<path:path>', serve, {'document_root': settings.STATIC_ROOT}),
-      ]
-
-
-settings.py
-   
-   from dotenv import load_dotenv
-
-   load_dotenv(BASE_DIR / ".env")
-
-   #DEBUG = True
-   IS_LOCAL = os.environ.get('IS_LOCAL', 'False') == 'True'
-
-  ALLOWED_HOSTS = [    
-    #local           
-    '127.0.0.1',
-    'localhost',
-    'web',  
-   ]
-   [ALLOWED_HOSTS.append(host.strip()) for host in os.getenv("DJANGO_ALLOWED_HOSTS", "").split(",") if host.strip()]
-
-   CSRF_TRUSTED_ORIGINS = [
-    origin.strip() for origin in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if origin.strip()
-   ]
-
-   # Amazon SES API
-   AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID")
-   AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
-   AWS_SES_REGION = os.getenv("AWS_SES_REGION")
-   AWS_SES_FROM = os.getenv("AWS_SES_FROM")
-
-   EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-   DEFAULT_FROM_EMAIL = 'webmaster@localhost'
-   EMAIL_MODE = os.environ.get('EMAIL_MODE')
-   if EMAIL_MODE == 'ses':
-      EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-      EMAIL_HOST = 'email-smtp.ap-northeast-1.amazonaws.com'
-      EMAIL_PORT = 587
-      EMAIL_USE_TLS = True
-      EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER')
-      EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')
-      DEFAULT_FROM_EMAIL = 'h.manabu3742@gmail.com'
-
-
-   CONTACT_RECIPIENT_EMAIL = 'honda.m3742@icloud.com'
-   ...
-   Creating the SES API Sending Module (via ChatGPT)
-   ...
-   ses.py
-      import boto3
-      from botocore.exceptions import ClientError
-      from django.conf import settings
-      def send_mail(subject, body, recipient):
-      client = boto3.client(
-      "ses",
-      region_name=settings.AWS_SES_REGION,
-      aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-      aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
-      )
-      try:
-         response = client.send_email(
-            Source=settings.AWS_SES_FROM,
-            Destination={ "ToAddresses": [recipient], },
-            Message={
-               "Subject": { "Data": subject, "Charset": "UTF-8",
-               },
-               "Body": { "Text": { "Data": body, "Charset": "UTF-8", } 
-               }, 
-            }, 
-         )
-         return {
-            "success": True, "message_id": response["MessageId"],
-         } 
-      except ClientError as e:
-         return { "success": False, "error": e.response["Error"]["Message"],
-         }
-   ...
-
-```
-#### **[7]-E-4 Amazon SES Configuration**   
-Gemini suggested using Gmail's SMTP, but a warning regarding outdated security specifications prompted the decision to use the paid Amazon SES service. Eight issues arose during the configuration process.
-
-1. Amazon SES New User Registration
-
-   Verify the contact email address (xxxx@gmail.com). This step was completed quickly.
-
-2. Create an IAM user specifically for the SES API
-
-   Create a custom policy allowing only `ses:SendEmail` and `ses:SendRawEmail`
-```
-   Json via ChatGPT
-   {
-      "Version": "2012-10-17",
-      "Statement": [
-         {
-            "Effect": "Allow",
-            "Action": [
-               "ses:SendEmail",
-               "ses:SendRawEmail"
-            ],
-            "Resource": "*"
-         }
-      ]
-   }
-```   
-   
-3. Obtain the Access Key ID and Secret Access Key from the "Security credentials" tab 
-   You must record the displayed information immediately, as it will not be shown again.
-
-4. Registering an Email Address-Type Identity
-
-   Sending a test email to the address (xxxx@gmail.com) automatically registers the identity and completes the process.
-
-5. Registering a Domain-Type Identity
-
-   Three CNAME records are generated. While I am unsure of the procedure if the domain was purchased elsewhere, I used Route 53, so the records were generated there automatically. I then waited for the DKIM verification process to complete. In reality, I had to update the NS records for the registered domain by removing the existing entries and adding the four name server names displayed in the Route 53 hosted zone. Verification did not occur even after waiting 72 hours. Although Gemini didn't have the answer, my past experience struggling with WordPress a few years ago proved helpful. It didn't happen in minutes, but verification was completed overnight.
-
-6. Requesting Production Access
-
-   Approval usually takes within 24 hours, but I received an email requesting additional information. The method for submitting this information was unclear. More than a week wasted due to unnecessary waiting.I haven't received approval for the production application yet.
-
-7. I added a Type A record to the Route 53 hosted zone, obtained approval for production access, and proceeded to the next step.
-##### **References: Note (26)** Attempted to skip approval and move on
-##### **References: Note (27)**  Reworking the task
-From step [7]-E-1 onwards, I have rewritten the implementation—which was originally based on Gemini's Amazon SES proposal—to use the API-based method proposed by ChatGPT.
-
-What I originally intended to do is exactly as described in the title of the next step, [7]-E-5. Nearly three months have passed since I started this task—the final step before preparing to obtain my certificate of completion.
-##### **References: Note (28)**  Adjusting the Dockerfile and docker-compose configurations.
-```
-deploy-docs.yml
-   ...
-   services:
-   web:
-    build:
-      context: /opt/bitnami/projects/my-django-app
-      network: host
-
-Dockerfile
-   ...
-   RUN --network=host pip install --no-cache-dir -r requirements.txt
-```
-Decoupling GitHub Actions workflows from deployment functions.
-```
-scripts/deploy.sh
-   ##### Common Deploy Script
-
-   echo "============================================================="
-
-   set -Eeuo pipefail
-
-   echo "===== Deploy Start ====="
-
-   echo "===== STEP 1 : Permission ====="
-
-   sudo chown -R bitnami:bitnami .
-
-   echo "===== STEP 2 : Build and start containers ====="
-
-   docker compose build 
-
-   echo "===== STEP 3 : Wait for web container ====="
-
-   docker compose up -d 
-
-   echo "===== STEP 4 : Wait for web container ====="
-   docker compose ps
-
-   echo "===== STEP 5 : Apply database migrations ====="
-
-   docker compose exec -T web python manage.py migrate --noinput
-
-   echo "===== STEP 6 : Collect static files ====="
-
-   docker compose exec -T web python manage.py collectstatic --noinput
-
-   echo "===== STEP 7 : Restart Apache ====="
-
-   sudo /opt/bitnami/ctlscript.sh restart apache
-
-
-   echo " Deploy Finished Successfully"
-   echo "=============================================================="
-```
-#### **[7]-E-5 Email sending/receiving test on the staging server**
-
-A system mechanism (notification setting) to automatically detect errors where emails fail to reach my address (i.e., bounce)
-```
-
-```
+Once I obtain my certificate of completion, I plan to create a new GitHub repository. I aim to transform my website into a "salon" or community space where people from around the world can engage in dialogue about politics. Three or four decades ago, Japanese society was characterized by a widespread "all-middle-class" consciousness. Why were we unable to build upon that foundation and move in a better direction? Instead, major powers are blatantly prioritizing their own interests—seen in trends like "America First" and China's shift toward totalitarianism—while the West has driven Russia into a state of war. Nations have failed to align their efforts on environmental issues, and the arms race has even extended into outer space. Something is fundamentally wrong. We must change this trajectory. I want to speak out so that children across the globe can hold onto hope for a bright future; ultimately, the expansion of voting rights—and the future itself—rests with them.

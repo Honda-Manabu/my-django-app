@@ -10,11 +10,11 @@ echo "===== STEP 1 : Permission ====="
 
 sudo chown -R bitnami:bitnami .
 
-echo "===== STEP 2 : Build and start containers ====="
+echo "===== STEP 2 : Build  containers ====="
 
 docker compose build 
 
-echo "===== STEP 3 : Wait for web container ====="
+echo "===== STEP 3 : Start containers ====="
 
 docker compose up -d 
 
