@@ -19,7 +19,7 @@ RUN apt-get update --fix-missing && \
 # 5. requirements.txtをコピーしてライブラリをインストール
 COPY requirements.txt /app/
 #RUN pip install --no-cache-dir -r requirements.txt
-RUN --network=host pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 # 6. プロジェクトの全ファイルをコンテナにコピー
 COPY . /app/
