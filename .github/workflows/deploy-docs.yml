@@ -46,7 +46,6 @@ jobs:
             echo "===== Update Repository ====="
             git pull origin ${{ github.ref_name }}
             echo "===== Execute Deploy Script ====="
-            chmod +x scripts/deploy.sh
             ./scripts/deploy.sh
 
   deploy-production:
@@ -74,5 +73,4 @@ jobs:
             echo "===== Update Repository ====="
             git pull origin ${{ github.ref_name }}
             echo "===== Execute Deploy Script ====="
-            chmod +x scripts/deploy.sh
             ./scripts/deploy.sh
