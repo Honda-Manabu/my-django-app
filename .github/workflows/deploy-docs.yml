@@ -36,6 +36,13 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY2 }}
           script: |   
             cd ${{ vars.REMOTE_PATH }}
+            echo "===== Check Server Working Tree ====="
+            if [[ -n "$(git status --porcelain)" ]]; then
+              echo "ERROR: Unexpected local changes detected."
+              git status --short
+              echo "===== Deployment Aborted ====="
+              exit 1
+            fi
             echo "===== Update Repository ====="
             git pull origin ${{ github.ref_name }}
             echo "===== Execute Deploy Script ====="
@@ -57,6 +64,13 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY1 }}
           script: |
             cd ${{ vars.REMOTE_PATH }}
+            echo "===== Check Server Working Tree ====="
+            if [[ -n "$(git status --porcelain)" ]]; then
+              echo "ERROR: Unexpected local changes detected."
+              git status --short
+              echo "===== Deployment Aborted ====="
+              exit 1
+            fi
             echo "===== Update Repository ====="
             git pull origin ${{ github.ref_name }}
             echo "===== Execute Deploy Script ====="

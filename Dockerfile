@@ -18,7 +18,6 @@ RUN apt-get update --fix-missing && \
     && rm -rf /var/lib/apt/lists/*
 # 5. requirements.txtをコピーしてライブラリをインストール
 COPY requirements.txt /app/
-#RUN pip install --no-cache-dir -r requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
 # 6. プロジェクトの全ファイルをコンテナにコピー

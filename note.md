@@ -5,7 +5,7 @@ Getting an AI to concisely answer only the questions you really want to know is 
 1. I created a local Django project for code development.
 2. I created a Lightsail Django instance and built an online environment for my Django app.
 
-Based on my experience, I knew that my first attempt wouldn't go smoothly, so I first understood the process above, then revisited it.
+    Based on my experience, I knew that my first attempt wouldn't go smoothly, so I first understood the process above, then revisited it.
 
 3. I've now moved on to the steps to get everything running in a GitHub, Django, and AWS/Lightsail cloud environment.
 
