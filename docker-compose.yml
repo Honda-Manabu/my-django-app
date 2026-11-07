@@ -8,7 +8,7 @@ services:
     environment:
       - POSTGRES_DB=django_db
       - POSTGRES_USER=django_user
-      - POSTGRES_PASSWORD=HM31764713DB
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
 
   web:
     build:
@@ -16,8 +16,7 @@ services:
 
     env_file:
       - .env
-    command: >
-      python manage.py runserver 0.0.0.0:8000 --insecure
+    
     ports:
       - "8001:8000"
     volumes:
