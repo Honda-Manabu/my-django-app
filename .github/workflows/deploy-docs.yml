@@ -4,7 +4,8 @@ on:
   push:
     branches:
       - main
-      - legacy
+      # legacy ブランチは旧サイト保存用のため自動デプロイ対象外（2026-12-02 テスト用トリガーは削除済み）。
+      # 保守・修正時は Git コマンドまたは手動操作で対応する。
     #paths:
       #- '**'
     paths-ignore:
